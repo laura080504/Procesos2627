@@ -1,6 +1,7 @@
 from pydantic import BaseModel, ConfigDict
 
 from Servidor.ApiRest.ApiRestSchemas.asignatura_salida import AsignaturaSalida
+from Servidor.ApiRest.ApiRestSchemas.tutoria_personal_salida import TutoriaPersonalSalida
 from Servidor.Dominio.DominioEnums.curso_asignatura import CursoAsignatura
 
 
@@ -42,3 +43,4 @@ class MatriculaSalida(BaseModel):
     nombre_docente: str | None = None
     cuatrimestre_actual: int = 1
     inicio_segundo: str | None = None
+    tutorias_personales: list[TutoriaPersonalSalida] = []

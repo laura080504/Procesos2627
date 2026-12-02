@@ -278,6 +278,9 @@ Si `ADMIN_EMAIL` y `ADMIN_PASSWORD` están definidos y todavía no hay un admini
 | POST | `/api/usuarios/{email}/profesor` | Secretaría convierte esa cuenta en profesor (compatibilidad) |
 | POST | `/api/usuarios/{email}/asignar-rol` | Secretaría pide el cambio a profesor; el correo lo confirma |
 | PATCH | `/api/usuarios/{email}` | Secretaría edita nick y correo de un alumno |
+| GET | `/api/usuarios/{email}/matricula` | Horario semanal de un alumno. Profesor: solo los de su listado. Secretaría: cualquiera |
+| POST | `/api/usuarios/{email}/tutorias` | El profesor añade una tutoría personal si no coincide con una clase |
+| DELETE | `/api/usuarios/{email}/tutorias/{id}` | El profesor quita una tutoría personal que él creó |
 | GET | `/api/usuarios/{email}/activo` | Indica si esa cuenta está activa |
 | DELETE | `/api/usuarios/{email}` | Marca la cuenta como eliminada y cierra sus sesiones |
 | GET | `/api/asignaturas` | Catálogo del grado (plan 406 Albacete) |

@@ -11,6 +11,9 @@ class VistaUsuarios {
         alAbrirHistorial,
         alGuardarHistorial,
         alGuardarIntensificacion,
+        alVerHorario,
+        alAnadirTutoria,
+        alQuitarTutoria,
     }) {
         this.seccion = document.getElementById("vistaUsuarios");
         this.vistaAdministrador = document.getElementById("vistaAdministrador");
@@ -33,6 +36,15 @@ class VistaUsuarios {
         this.dialogoMatricula = document.getElementById("dialogoMatricula");
         this.dialogoResumenMatricula = document.getElementById("dialogoResumenMatricula");
         this.dialogoHistorial = document.getElementById("dialogoHistorial");
+        this.dialogoHorarioAlumno = document.getElementById("dialogoHorarioAlumno");
+        this.tituloHorarioAlumno = document.getElementById("tituloHorarioAlumno");
+        this.horarioAlumnoVacio = document.getElementById("horarioAlumnoVacio");
+        this.panelHorarioAlumno = document.getElementById("panelHorarioAlumno");
+        this.rejillaHorarioAlumno = document.getElementById("rejillaHorarioAlumno");
+        this.tituloSemanaAlumno = document.getElementById("tituloSemanaAlumno");
+        this.formTutoria = document.getElementById("formTutoriaPersonal");
+        this.errorTutoria = document.getElementById("errorTutoriaPersonal");
+        this.listaTutorias = document.getElementById("listaTutoriasPersonales");
         this.listaMatriculaEditable = document.getElementById("listaMatriculaEditable");
         this.listaResumenMatricula = document.getElementById("listaResumenMatricula");
         this.listaHistorialCalificadas = document.getElementById("listaHistorialCalificadas");
@@ -52,6 +64,9 @@ class VistaUsuarios {
         this.alAbrirHistorial = alAbrirHistorial;
         this.alGuardarHistorial = alGuardarHistorial;
         this.alGuardarIntensificacion = alGuardarIntensificacion;
+        this.alVerHorario = alVerHorario;
+        this.alAnadirTutoria = alAnadirTutoria;
+        this.alQuitarTutoria = alQuitarTutoria;
         this.textos = TEXTOS.es;
         this.ultimos = [];
         this.emailActual = "";
@@ -59,6 +74,12 @@ class VistaUsuarios {
         this.expediente = null;
         this.catalogoAsignaturas = [];
         this.gruposMatricula = GRUPOS_MATRICULA;
+        this.horarioAlumno = [];
+        this.tutoriasAlumno = [];
+        this.lunesHorario = null;
+        this.inicioSegundoAlumno = null;
+        this.nickHorario = "";
+        this.emailHorario = "";
         document.getElementById("botonRefrescar").addEventListener("click", alRefrescar);
         const eliminarCuenta = () => this.alEliminar(this.emailActual);
         document.getElementById("botonEliminarCuenta").addEventListener("click", eliminarCuenta);
@@ -115,6 +136,31 @@ class VistaUsuarios {
                 this.pintar(this.ultimos, this.emailActual, this.rolVisor, this.matricula);
             });
         }
+        const semanaAnterior = document.getElementById("semanaAnteriorAlumno");
+        const semanaSiguiente = document.getElementById("semanaSiguienteAlumno");
+        if (semanaAnterior) {
+            semanaAnterior.addEventListener("click", () => this.cambiarSemanaHorario(-1));
+        }
+        if (semanaSiguiente) {
+            semanaSiguiente.addEventListener("click", () => this.cambiarSemanaHorario(1));
+        }
+        if (this.formTutoria) {
+            this.formTutoria.addEventListener("submit", (evento) => {
+                evento.preventDefault();
+                this.enviarTutoria();
+            });
+        }
+        if (this.dialogoHorarioAlumno) {
+            this.dialogoHorarioAlumno.addEventListener("click", (evento) => {
+                if (evento.target === this.dialogoHorarioAlumno) {
+                    this.cerrarHorarioAlumno();
+                }
+            });
+        }
+        const cerrarHorario = document.getElementById("cerrarHorarioAlumno");
+        if (cerrarHorario) {
+            cerrarHorario.addEventListener("click", () => this.cerrarHorarioAlumno());
+        }
     }
 
     aplicarTextos(textos) {
@@ -128,6 +174,20 @@ class VistaUsuarios {
         }
         if (this.dialogoHistorial) {
             aplicarTextos(this.dialogoHistorial, textos);
+        }
+        if (this.dialogoHorarioAlumno) {
+            aplicarTextos(this.dialogoHorarioAlumno, textos);
+        }
+        const selectDia = this.formTutoria?.querySelector("select[name=dia]");
+        if (selectDia && textos.diasTutoria) {
+            [...selectDia.options].forEach((opcion, indice) => {
+                if (textos.diasTutoria[indice]) {
+                    opcion.textContent = textos.diasTutoria[indice];
+                }
+            });
+        }
+        if (this.dialogoHorarioAlumno?.open) {
+            this.pintarHorarioAlumno();
         }
         if (!this.seccion.hidden) {
             this.pintar(this.ultimos, this.emailActual, this.rolVisor, this.matricula);
@@ -242,6 +302,17 @@ class VistaUsuarios {
             elemento.append(texto);
             const acciones = document.createElement("span");
             acciones.className = "acciones-usuario";
+            if (usuario.estado !== "eliminado" && usuario.rol === "usuario" && this.esGestion(this.rolVisor)) {
+                const verHorario = document.createElement("button");
+                verHorario.type = "button";
+                verHorario.textContent = this.textos.verHorario;
+                verHorario.addEventListener("click", () => {
+                    if (this.alVerHorario) {
+                        this.alVerHorario(usuario.email);
+                    }
+                });
+                acciones.append(verHorario);
+            }
             if (usuario.estado !== "eliminado" && usuario.rol === "usuario" && this.esSecretaria(this.rolVisor)) {
                 const editar = document.createElement("button");
                 editar.type = "button";
@@ -657,6 +728,152 @@ class VistaUsuarios {
         if (this.dialogoHistorial?.open) {
             this.dialogoHistorial.close();
         }
+    }
+
+    abrirHorarioAlumno(email, nick, matricula) {
+        if (!this.dialogoHorarioAlumno) {
+            return;
+        }
+        this.emailHorario = email;
+        this.nickHorario = nick || email;
+        this.horarioAlumno = matricula?.horario || [];
+        this.tutoriasAlumno = matricula?.tutorias_personales || [];
+        this.inicioSegundoAlumno = matricula?.inicio_segundo || null;
+        this.lunesHorario = VistaAgenda.lunesDe(new Date());
+        if (this.errorTutoria) {
+            this.errorTutoria.hidden = true;
+            this.errorTutoria.textContent = "";
+        }
+        if (this.formTutoria) {
+            this.formTutoria.hidden = this.rolVisor !== "profesor";
+            this.formTutoria.reset();
+        }
+        if (!this.dialogoHorarioAlumno.open) {
+            try {
+                this.dialogoHorarioAlumno.showModal();
+            } catch {
+                this.dialogoHorarioAlumno.setAttribute("open", "");
+            }
+        }
+        this.pintarHorarioAlumno();
+    }
+
+    actualizarHorarioAlumno(matricula, error) {
+        if (matricula) {
+            this.horarioAlumno = matricula.horario || [];
+            this.tutoriasAlumno = matricula.tutorias_personales || [];
+            if (this.formTutoria && !error) {
+                this.formTutoria.reset();
+            }
+        }
+        if (this.errorTutoria) {
+            this.errorTutoria.hidden = !error;
+            this.errorTutoria.textContent = error || "";
+        }
+        this.pintarHorarioAlumno();
+    }
+
+    cerrarHorarioAlumno() {
+        if (this.dialogoHorarioAlumno?.open) {
+            this.dialogoHorarioAlumno.close();
+        }
+    }
+
+    cambiarSemanaHorario(delta) {
+        if (!this.lunesHorario) {
+            return;
+        }
+        this.lunesHorario = new Date(
+            this.lunesHorario.getFullYear(),
+            this.lunesHorario.getMonth(),
+            this.lunesHorario.getDate() + delta * 7,
+        );
+        this.pintarHorarioAlumno();
+    }
+
+    cuatrimestreHorario() {
+        if (!this.lunesHorario || typeof VistaAgenda.cuatrimestreDeFecha !== "function") {
+            return 1;
+        }
+        const domingo = new Date(
+            this.lunesHorario.getFullYear(),
+            this.lunesHorario.getMonth(),
+            this.lunesHorario.getDate() + 6,
+        );
+        return VistaAgenda.cuatrimestreDeFecha(domingo, this.inicioSegundoAlumno);
+    }
+
+    franjasHorarioAlumno() {
+        const horario = this.horarioAlumno || [];
+        const cuatrimestre = this.cuatrimestreHorario();
+        return horario.filter((franja) => !franja.cuatrimestre || franja.cuatrimestre === cuatrimestre);
+    }
+
+    pintarHorarioAlumno() {
+        const sinClases = !this.horarioAlumno?.length;
+        if (this.horarioAlumnoVacio) {
+            this.horarioAlumnoVacio.hidden = !sinClases;
+        }
+        if (this.panelHorarioAlumno) {
+            this.panelHorarioAlumno.hidden = sinClases && this.rolVisor !== "profesor";
+        }
+        if (this.tituloHorarioAlumno) {
+            const plantilla = this.textos.tituloHorarioAlumno || "Horario de {nick}";
+            this.tituloHorarioAlumno.textContent = plantilla.replace("{nick}", this.nickHorario || "");
+        }
+        if (!this.panelHorarioAlumno?.hidden && typeof VistaAgenda.pintarRejillaHorario === "function") {
+            VistaAgenda.pintarRejillaHorario({
+                rejilla: this.rejillaHorarioAlumno,
+                titulo: this.tituloSemanaAlumno,
+                franjas: this.franjasHorarioAlumno(),
+                lunes: this.lunesHorario,
+                hoy: new Date(),
+                textos: this.textos,
+                raizAlto: this.panelHorarioAlumno,
+            });
+        }
+        this.pintarTutoriasPersonales();
+    }
+
+    pintarTutoriasPersonales() {
+        if (!this.listaTutorias) {
+            return;
+        }
+        const cuatrimestre = this.cuatrimestreHorario();
+        const propias = (this.tutoriasAlumno || []).filter((tutoria) => tutoria.cuatrimestre === cuatrimestre);
+        this.listaTutorias.replaceChildren();
+        propias.forEach((tutoria) => {
+            const item = document.createElement("li");
+            const dias = this.textos.diasTutoria || [];
+            const lugar = tutoria.lugar ? ` · ${tutoria.lugar}` : "";
+            item.textContent = `${dias[tutoria.dia] || ""} ${tutoria.inicio}–${tutoria.fin}${lugar}`;
+            if (this.rolVisor === "profesor" && tutoria.email_profesor === this.emailActual) {
+                const quitar = document.createElement("button");
+                quitar.type = "button";
+                quitar.textContent = this.textos.quitarTutoria;
+                quitar.addEventListener("click", () => {
+                    if (this.alQuitarTutoria) {
+                        this.alQuitarTutoria(this.emailHorario, tutoria.id);
+                    }
+                });
+                item.append(quitar);
+            }
+            this.listaTutorias.append(item);
+        });
+    }
+
+    enviarTutoria() {
+        if (!this.alAnadirTutoria || !this.formTutoria) {
+            return;
+        }
+        const datos = new FormData(this.formTutoria);
+        this.alAnadirTutoria(this.emailHorario, {
+            dia: Number(datos.get("dia")),
+            inicio: String(datos.get("inicio") || ""),
+            fin: String(datos.get("fin") || ""),
+            lugar: String(datos.get("lugar") || ""),
+            cuatrimestre: this.cuatrimestreHorario(),
+        });
     }
 
     pintarHistorial(expediente) {

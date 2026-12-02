@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="ClienteShared/dialogo.css">
     <link rel="stylesheet" href="ClienteShared/formulario.css?v=15">
     <link rel="stylesheet" href="ClienteShared/usuarios.css?v=46">
-    <link rel="stylesheet" href="ClienteShared/agenda.css?v=48">
+    <link rel="stylesheet" href="ClienteShared/agenda.css?v=53">
     <link rel="stylesheet" href="ClienteShared/avisos.css">
 </head>
 <body>
@@ -542,6 +542,7 @@
                             <span data-texto="leyendaSemanaExamenes">Semana de exámenes</span>
                         </li>
                     </ul>
+                    <button id="botonExportarCalendario" type="button" class="boton-exportar-calendario" data-texto="exportarCalendario">Exportar calendario</button>
                     <section id="panelAvisoSecretaria" class="panel-aviso-secretaria" hidden>
                         <h2 data-texto="nuevoAvisoSecretaria">Nuevo aviso oficial</h2>
                         <p class="ayuda-evento" data-texto="ayudaAvisoSecretaria">
@@ -699,14 +700,57 @@
                 </div>
             </form>
         </dialog>
+
+        <dialog id="dialogoHorarioAlumno" class="dialogo-matricula dialogo-horario-alumno">
+            <header>
+                <h2 id="tituloHorarioAlumno">Horario</h2>
+                <button type="button" class="cerrar-dialogo" data-etiqueta="cerrarDialogo" aria-label="Cerrar" id="cerrarHorarioAlumno">&times;</button>
+            </header>
+            <p id="horarioAlumnoVacio" class="horario-alumno-vacio" hidden data-texto="horarioAlumnoVacio">Este alumno aún no tiene horario</p>
+            <div id="panelHorarioAlumno">
+                <div class="navegacion-semana">
+                    <button type="button" id="semanaAnteriorAlumno" data-texto="semanaAnterior">Semana anterior</button>
+                    <h3 id="tituloSemanaAlumno" class="titulo-semana-alumno"></h3>
+                    <button type="button" id="semanaSiguienteAlumno" data-texto="semanaSiguiente">Semana siguiente</button>
+                </div>
+                <div id="rejillaHorarioAlumno" class="agenda-horario horario-alumno"></div>
+            </div>
+            <form id="formTutoriaPersonal" class="form-tutoria-personal" hidden>
+                <label>
+                    <span data-texto="diaTutoria">Día</span>
+                    <select name="dia" required>
+                        <option value="0">Lunes</option>
+                        <option value="1">Martes</option>
+                        <option value="2">Miércoles</option>
+                        <option value="3">Jueves</option>
+                        <option value="4">Viernes</option>
+                    </select>
+                </label>
+                <label>
+                    <span data-texto="inicioTutoria">Desde</span>
+                    <input name="inicio" type="time" required value="12:00">
+                </label>
+                <label>
+                    <span data-texto="finTutoria">Hasta</span>
+                    <input name="fin" type="time" required value="13:00">
+                </label>
+                <label>
+                    <span data-texto="lugarTutoria">Lugar</span>
+                    <input name="lugar" type="text" maxlength="80">
+                </label>
+                <button type="submit" data-texto="anadirTutoria">Añadir tutoría</button>
+            </form>
+            <p id="errorTutoriaPersonal" class="error-tutoria" hidden></p>
+            <ul id="listaTutoriasPersonales" class="lista-tutorias-personales"></ul>
+        </dialog>
     </div>
 
     <script src="ClienteJs/ClienteComunicacion/errorApi.js?v=10"></script>
     <script src="ClienteJs/ClienteComunicacion/clienteHttp.js?v=10"></script>
-    <script src="ClienteJs/ClienteComunicacion/clienteRest.js?v=31"></script>
+    <script src="ClienteJs/ClienteComunicacion/clienteRest.js?v=32"></script>
     <script src="ClienteJs/ClienteComunicacion/clienteAvisos.js?v=1"></script>
-    <script src="ClienteShared/textosInterfaz.js?v=52"></script>
-    <script src="ClienteJs/ClientePresentacion/preferenciasNotificaciones.js?v=10"></script>
+    <script src="ClienteShared/textosInterfaz.js?v=54"></script>
+    <script src="ClienteJs/ClientePresentacion/preferenciasNotificaciones.js?v=11"></script>
     <script src="ClienteJs/ClientePresentacion/preferenciasLeyenda.js?v=10"></script>
     <script src="ClienteJs/ClientePresentacion/dictadoVoz.js?v=10"></script>
     <script src="ClienteJs/ClientePresentacion/PresentacionVistas/vistaBarraHerramientas.js?v=10"></script>
@@ -714,10 +758,10 @@
     <script src="ClienteJs/ClientePresentacion/PresentacionVistas/vistaInicioSesion.js?v=14"></script>
     <script src="ClienteJs/ClientePresentacion/PresentacionVistas/vistaRegistro.js?v=10"></script>
     <script src="ClienteJs/ClientePresentacion/PresentacionVistas/vistaRecuperacion.js?v=10"></script>
-    <script src="ClienteJs/ClientePresentacion/PresentacionVistas/vistaUsuarios.js?v=37"></script>
-    <script src="ClienteJs/ClientePresentacion/PresentacionVistas/vistaAgenda.js?v=44"></script>
+    <script src="ClienteJs/ClientePresentacion/PresentacionVistas/vistaUsuarios.js?v=38"></script>
+    <script src="ClienteJs/ClientePresentacion/PresentacionVistas/vistaAgenda.js?v=48"></script>
     <script src="ClienteJs/ClientePresentacion/PresentacionVistas/vistaEditarDatos.js?v=17"></script>
-    <script src="ClienteJs/ClientePresentacion/controlWeb.js?v=47"></script>
+    <script src="ClienteJs/ClientePresentacion/controlWeb.js?v=48"></script>
     <script src="ClienteJs/inicio.js?v=10"></script>
 </body>
 </html>

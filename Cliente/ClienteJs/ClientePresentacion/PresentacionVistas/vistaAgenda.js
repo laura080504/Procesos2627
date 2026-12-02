@@ -93,6 +93,9 @@ const VistaAgenda = (() => {
             this.botonEliminarAvisos.addEventListener("click", () => this.eliminarTodosAvisos());
             document.getElementById("mesAnterior").addEventListener("click", () => this.cambiarMes(-1));
             document.getElementById("mesSiguiente").addEventListener("click", () => this.cambiarMes(1));
+            document.getElementById("botonExportarCalendario").addEventListener("click", () => {
+                this.exportarCalendario();
+            });
             this.mes.addEventListener("change", () => {
                 this.vista = new Date(this.vista.getFullYear(), Number(this.mes.value), 1);
                 this.pintarCalendario();
@@ -1078,12 +1081,18 @@ const VistaAgenda = (() => {
             bloque.style.left = `calc(${(franja.columna * 100) / franja.columnasVisibles}% + 1px)`;
             bloque.style.width = `calc(${100 / franja.columnasVisibles}% - 2px)`;
             bloque.style.zIndex = String(2 + Math.floor(minutosFranja(franja.inicio) / 30));
-            bloque.style.background = tonoFranja(franja.codigo);
+            const tono = tonoFranja(franja.codigo);
+            if (tono) {
+                bloque.style.background = tono;
+            }
             const nombre = ingles ? franja.nombre_ingles : franja.nombre;
-            const tipo = franja.tipo === "tutoria"
-                ? this.textos.tutorias
-                : (franja.tipo === "teoria" ? this.textos.teoria : this.textos.practicas);
-            if (franja.tipo === "tutoria") {
+            const personal = franja.tipo === "tutoria_personal";
+            const tipo = personal
+                ? this.textos.tutoriaPersonal
+                : (franja.tipo === "tutoria"
+                    ? this.textos.tutorias
+                    : (franja.tipo === "teoria" ? this.textos.teoria : this.textos.practicas));
+            if (franja.tipo === "tutoria" || personal) {
                 bloque.classList.add("franja-tutoria");
             }
             const grupo = franja.grupo ? ` · ${franja.grupo}` : "";
@@ -1184,6 +1193,22 @@ const VistaAgenda = (() => {
             this.alCambiarMes();
         }
 
+        async exportarCalendario() {
+            const respuesta = await fetch("/api/agenda/calendario.ics", { credentials: "same-origin" });
+            if (!respuesta.ok) {
+                return;
+            }
+            const blob = await respuesta.blob();
+            const url = URL.createObjectURL(blob);
+            const enlace = document.createElement("a");
+            enlace.href = url;
+            enlace.download = "agenda.ics";
+            document.body.append(enlace);
+            enlace.click();
+            enlace.remove();
+            URL.revokeObjectURL(url);
+        }
+
         rellenarSelectores() {
             const mes = this.vista.getMonth();
             const anio = this.vista.getFullYear();
@@ -1212,8 +1237,8 @@ const VistaAgenda = (() => {
         }
     }
 
-    function altoHora() {
-        const nodo = document.querySelector(".agenda-horario");
+    function altoHora(raiz) {
+        const nodo = raiz || document.querySelector(".agenda-horario");
         const crudo = nodo ? getComputedStyle(nodo).getPropertyValue("--alto-hora") : "";
         const valor = parseFloat(crudo);
         return Number.isFinite(valor) && valor > 0 ? valor : 28;
@@ -1522,6 +1547,122 @@ const VistaAgenda = (() => {
         svg.append(cabeza, cuerpo);
         return svg;
     }
+
+    function pintarRejillaHorario({ rejilla, titulo, franjas, lunes, hoy, textos, raizAlto }) {
+        if (!rejilla || !lunes) {
+            return;
+        }
+        const viernes = new Date(lunes.getFullYear(), lunes.getMonth(), lunes.getDate() + 4);
+        if (titulo) {
+            titulo.textContent = lunes.getMonth() === viernes.getMonth()
+                ? `${lunes.getDate()}–${viernes.getDate()} ${textos.meses[lunes.getMonth()]} ${lunes.getFullYear()}`
+                : `${lunes.getDate()} ${textos.meses[lunes.getMonth()]} – ${viernes.getDate()} ${textos.meses[viernes.getMonth()]} ${viernes.getFullYear()}`;
+        }
+        rejilla.replaceChildren();
+        const marco = document.createElement("div");
+        marco.className = "horario-marco";
+        const cabeceraDias = document.createElement("div");
+        cabeceraDias.className = "horario-cabecera";
+        const hueco = document.createElement("span");
+        hueco.className = "horario-hueco";
+        const filaDias = document.createElement("div");
+        filaDias.className = "horario-cabecera-dias";
+        cabeceraDias.append(hueco, filaDias);
+
+        const cuerpo = document.createElement("div");
+        cuerpo.className = "horario-cuerpo";
+        const horas = document.createElement("div");
+        horas.className = "horario-horas";
+        for (let hora = HORA_INICIO; hora < HORA_FIN; hora += 1) {
+            const etiqueta = document.createElement("span");
+            etiqueta.className = "horario-hora";
+            etiqueta.textContent = String(hora);
+            horas.append(etiqueta);
+        }
+        const dias = document.createElement("div");
+        dias.className = "horario-dias";
+        const pxHora = altoHora(raizAlto);
+        const porDia = new Map();
+        (franjas || []).forEach((franja) => {
+            const lista = porDia.get(franja.dia) || [];
+            lista.push(franja);
+            porDia.set(franja.dia, lista);
+        });
+        const ingles = textos.codigo === "EN";
+        for (let indice = 0; indice < 5; indice += 1) {
+            const fecha = new Date(lunes.getFullYear(), lunes.getMonth(), lunes.getDate() + indice);
+            const esHoy = fecha.getDate() === hoy.getDate()
+                && fecha.getMonth() === hoy.getMonth()
+                && fecha.getFullYear() === hoy.getFullYear();
+            const cabecera = document.createElement("header");
+            const letra = document.createElement("span");
+            letra.textContent = textos.diasHorario[indice];
+            const numero = document.createElement("span");
+            numero.className = "horario-fecha";
+            numero.textContent = String(fecha.getDate());
+            if (esHoy) {
+                numero.classList.add("hoy");
+                cabecera.classList.add("hoy");
+            }
+            cabecera.append(letra, numero);
+            filaDias.append(cabecera);
+
+            const columna = document.createElement("div");
+            columna.className = "horario-dia";
+            if (esHoy) {
+                columna.classList.add("hoy");
+            }
+            const pista = document.createElement("div");
+            pista.className = "horario-pista";
+            pista.style.height = `${(HORA_FIN - HORA_INICIO) * pxHora}px`;
+            layoutFranjas(porDia.get(indice) || [], pxHora).forEach((franja) => {
+                pista.append(bloqueFranja(franja, ingles, textos));
+            });
+            columna.append(pista);
+            dias.append(columna);
+        }
+        cuerpo.append(horas, dias);
+        marco.append(cabeceraDias, cuerpo);
+        rejilla.append(marco);
+    }
+
+    function bloqueFranja(franja, ingles, textos) {
+        const bloque = document.createElement("div");
+        bloque.className = "franja";
+        const margen = 3;
+        const alto = Math.max(franja.alto - 2, 0);
+        bloque.style.top = `${franja.y0 + 1}px`;
+        bloque.style.height = `${alto}px`;
+        bloque.style.maxHeight = `${alto}px`;
+        bloque.style.left = `calc(${(franja.columna * 100) / franja.columnasVisibles}% + ${margen}px)`;
+        bloque.style.width = `calc(${100 / franja.columnasVisibles}% - ${margen * 2}px)`;
+        const personal = franja.tipo === "tutoria_personal";
+        const tono = tonoFranja(franja.codigo);
+        if (tono && !personal) {
+            bloque.style.background = tono;
+        }
+        const nombre = ingles ? franja.nombre_ingles : franja.nombre;
+        const tipo = personal
+            ? textos.tutoriaPersonal
+            : (franja.tipo === "tutoria"
+                ? textos.tutorias
+                : (franja.tipo === "teoria" ? textos.teoria : textos.practicas));
+        if (franja.tipo === "tutoria" || personal) {
+            bloque.classList.add("franja-tutoria");
+        }
+        const aula = franja.aula ? ` · ${franja.aula}` : "";
+        bloque.title = `${nombre} · ${tipo}${aula} · ${franja.inicio}–${franja.fin}`;
+        const fuerte = document.createElement("strong");
+        fuerte.textContent = nombre;
+        const detalle = document.createElement("span");
+        detalle.textContent = `${tipo}${aula}`;
+        bloque.append(fuerte, detalle);
+        return bloque;
+    }
+
+    VistaAgenda.lunesDe = lunesDe;
+    VistaAgenda.cuatrimestreDeFecha = cuatrimestreDeFecha;
+    VistaAgenda.pintarRejillaHorario = pintarRejillaHorario;
 
     return VistaAgenda;
 })();

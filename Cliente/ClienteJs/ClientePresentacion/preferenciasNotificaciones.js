@@ -100,7 +100,19 @@ const PreferenciasNotificaciones = (() => {
             return finDeCurso(inicio);
         }
         if (unidad === "mes") {
-            return new Date(inicio.getFullYear(), inicio.getMonth() + valor, inicio.getDate());
+            const diaOriginal = inicio.getDate();
+            const fechaDestino = new Date(
+                inicio.getFullYear(),
+                inicio.getMonth() + valor,
+                1
+            );
+            const ultimoDiaMes = new Date(
+                fechaDestino.getFullYear(),
+                fechaDestino.getMonth() + 1,
+                0
+            ).getDate();
+            fechaDestino.setDate(Math.min(diaOriginal, ultimoDiaMes));
+            return fechaDestino;
         }
         if (unidad === "dias") {
             return new Date(inicio.getFullYear(), inicio.getMonth(), inicio.getDate() + valor);
@@ -207,9 +219,11 @@ const PreferenciasNotificaciones = (() => {
                 .filter((franja) => franja.dia === diaSemana)
                 .forEach((franja) => {
                     const nombre = ingles ? franja.nombre_ingles : franja.nombre;
-                    const tipo = franja.tipo === "tutoria"
-                        ? textos.tutorias
-                        : (franja.tipo === "teoria" ? textos.teoria : textos.practicas);
+                    const tipo = franja.tipo === "tutoria_personal"
+                        ? textos.tutoriaPersonal
+                        : (franja.tipo === "tutoria"
+                            ? textos.tutorias
+                            : (franja.tipo === "teoria" ? textos.teoria : textos.practicas));
                     avisos.push({
                         id: `horario-${franja.codigo}-${franja.inicio}`,
                         tipo: "horario",

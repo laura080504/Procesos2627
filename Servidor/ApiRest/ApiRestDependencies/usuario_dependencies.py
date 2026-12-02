@@ -3,6 +3,7 @@ from fastapi import Depends
 from Servidor.ApiRest.ApiRestDependencies.configuracion_dependencies import obtener_hasher_contrasenas
 from datetime import timedelta
 
+from Servidor.ApiRest.ApiRestDependencies.agenda_dependencies import crear_obtener_matricula_use_case
 from Servidor.ApiRest.ApiRestDependencies.repositorio_dependencies import (
     obtener_enviador_correo,
     obtener_repositorio_asignaciones_rol,
@@ -11,6 +12,7 @@ from Servidor.ApiRest.ApiRestDependencies.repositorio_dependencies import (
     obtener_repositorio_matriculas,
     obtener_repositorio_recuperaciones,
     obtener_repositorio_sesiones,
+    obtener_repositorio_tutorias,
     obtener_repositorio_usuarios,
 )
 from Servidor.Dominio.DominioServices.hasher_contrasenas import HasherContrasenas
@@ -21,7 +23,12 @@ from Servidor.Dominio.DominioUseCases.editar_alumno_secretaria_use_case import E
 from Servidor.Dominio.DominioUseCases.editar_datos_use_case import EditarDatosUseCase
 from Servidor.Dominio.DominioUseCases.eliminar_usuario_use_case import EliminarUsuarioUseCase
 from Servidor.Dominio.DominioUseCases.numero_usuarios_use_case import NumeroUsuariosUseCase
+from Servidor.Dominio.DominioUseCases.obtener_horario_alumno_use_case import ObtenerHorarioAlumnoUseCase
 from Servidor.Dominio.DominioUseCases.obtener_usuarios_use_case import ObtenerUsuariosUseCase
+from Servidor.Dominio.DominioUseCases.tutoria_personal_use_case import (
+    CrearTutoriaPersonalUseCase,
+    EliminarTutoriaPersonalUseCase,
+)
 from Servidor.Dominio.DominioUseCases.solicitar_asignacion_rol_use_case import SolicitarAsignacionRolUseCase
 from Servidor.Dominio.DominioUseCases.usuario_activo_use_case import UsuarioActivoUseCase
 from Servidor.Infraestructura.enviador_correo import EnviadorCorreo
@@ -33,7 +40,47 @@ from Servidor.Infraestructura.InfraestructuraRepositories.repositorio_docencia i
 from Servidor.Infraestructura.InfraestructuraRepositories.repositorio_matriculas import RepositorioMatriculas
 from Servidor.Infraestructura.InfraestructuraRepositories.repositorio_recuperaciones import RepositorioRecuperaciones
 from Servidor.Infraestructura.InfraestructuraRepositories.repositorio_sesiones import RepositorioSesiones
+from Servidor.Infraestructura.InfraestructuraRepositories.repositorio_tutorias_personales import (
+    RepositorioTutoriasPersonales,
+)
 from Servidor.Infraestructura.InfraestructuraRepositories.repositorio_usuarios import RepositorioUsuarios
+
+
+def crear_obtener_horario_alumno_use_case(
+    repositorio_usuarios: RepositorioUsuarios = Depends(obtener_repositorio_usuarios),
+    repositorio_matriculas: RepositorioMatriculas = Depends(obtener_repositorio_matriculas),
+    repositorio_docencia: RepositorioDocencia = Depends(obtener_repositorio_docencia),
+    repositorio_asignaturas: RepositorioAsignaturas = Depends(obtener_repositorio_asignaturas),
+) -> ObtenerHorarioAlumnoUseCase:
+    return ObtenerHorarioAlumnoUseCase(
+        repositorio_usuarios,
+        repositorio_matriculas,
+        repositorio_docencia,
+        repositorio_asignaturas,
+        crear_obtener_matricula_use_case(),
+    )
+
+
+def crear_crear_tutoria_personal_use_case(
+    repositorio_tutorias: RepositorioTutoriasPersonales = Depends(obtener_repositorio_tutorias),
+    horario_alumno: ObtenerHorarioAlumnoUseCase = Depends(crear_obtener_horario_alumno_use_case),
+) -> CrearTutoriaPersonalUseCase:
+    return CrearTutoriaPersonalUseCase(
+        repositorio_tutorias,
+        horario_alumno,
+        crear_obtener_matricula_use_case(),
+    )
+
+
+def crear_eliminar_tutoria_personal_use_case(
+    repositorio_tutorias: RepositorioTutoriasPersonales = Depends(obtener_repositorio_tutorias),
+    horario_alumno: ObtenerHorarioAlumnoUseCase = Depends(crear_obtener_horario_alumno_use_case),
+) -> EliminarTutoriaPersonalUseCase:
+    return EliminarTutoriaPersonalUseCase(
+        repositorio_tutorias,
+        horario_alumno,
+        crear_obtener_matricula_use_case(),
+    )
 
 
 def crear_obtener_usuarios_use_case(
@@ -69,6 +116,7 @@ def crear_editar_datos_use_case(
     hasher: HasherContrasenas = Depends(obtener_hasher_contrasenas),
     repositorio_matriculas: RepositorioMatriculas = Depends(obtener_repositorio_matriculas),
     repositorio_docencia: RepositorioDocencia = Depends(obtener_repositorio_docencia),
+    repositorio_tutorias: RepositorioTutoriasPersonales = Depends(obtener_repositorio_tutorias),
 ) -> EditarDatosUseCase:
     return EditarDatosUseCase(
         repositorio_usuarios,
@@ -77,6 +125,7 @@ def crear_editar_datos_use_case(
         hasher,
         repositorio_matriculas,
         repositorio_docencia,
+        repositorio_tutorias,
     )
 
 
@@ -85,12 +134,14 @@ def crear_editar_alumno_secretaria_use_case(
     repositorio_sesiones: RepositorioSesiones = Depends(obtener_repositorio_sesiones),
     repositorio_recuperaciones: RepositorioRecuperaciones = Depends(obtener_repositorio_recuperaciones),
     repositorio_matriculas: RepositorioMatriculas = Depends(obtener_repositorio_matriculas),
+    repositorio_tutorias: RepositorioTutoriasPersonales = Depends(obtener_repositorio_tutorias),
 ) -> EditarAlumnoSecretariaUseCase:
     return EditarAlumnoSecretariaUseCase(
         repositorio_usuarios,
         repositorio_sesiones,
         repositorio_recuperaciones,
         repositorio_matriculas,
+        repositorio_tutorias,
     )
 
 

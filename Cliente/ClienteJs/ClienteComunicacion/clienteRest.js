@@ -67,6 +67,17 @@ class ClienteRest {
         return this.clienteHttp.peticion("GET", `/usuarios/${encodeURIComponent(email)}/matricula`);
     }
 
+    crearTutoriaAlumno(email, datos) {
+        return this.clienteHttp.peticion("POST", `/usuarios/${encodeURIComponent(email)}/tutorias`, datos);
+    }
+
+    eliminarTutoriaAlumno(email, tutoriaId) {
+        return this.clienteHttp.peticion(
+            "DELETE",
+            `/usuarios/${encodeURIComponent(email)}/tutorias/${encodeURIComponent(tutoriaId)}`,
+        );
+    }
+
     guardarMatriculaAlumno(email, asignaturas) {
         return this.clienteHttp.peticion("PUT", `/usuarios/${encodeURIComponent(email)}/matricula`, { asignaturas });
     }

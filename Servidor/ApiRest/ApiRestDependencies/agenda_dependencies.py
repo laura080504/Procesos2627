@@ -7,6 +7,7 @@ from Servidor.ApiRest.ApiRestDependencies.repositorio_dependencies import (
     obtener_repositorio_docencia,
     obtener_repositorio_eventos,
     obtener_repositorio_matriculas,
+    obtener_repositorio_tutorias,
 )
 from Servidor.Dominio.DominioUseCases.crear_aviso_secretaria_use_case import CrearAvisoSecretariaUseCase
 from Servidor.Dominio.DominioUseCases.eliminar_aviso_secretaria_use_case import EliminarAvisoSecretariaUseCase
@@ -44,6 +45,7 @@ _obtener_matricula = ObtenerMatriculaUseCase(
     obtener_repositorio_asignaturas(),
     obtener_cliente_horarios_esiiab(),
     obtener_repositorio_docencia(),
+    obtener_repositorio_tutorias(),
 )
 _guardar_matricula = GuardarMatriculaUseCase(
     obtener_repositorio_matriculas(),

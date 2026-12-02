@@ -20,6 +20,7 @@ class EditarDatosUseCase:
         hasher: HasherContrasenas,
         repositorio_matriculas: RepositorioMatriculas | None = None,
         repositorio_docencia: RepositorioDocencia | None = None,
+        repositorio_tutorias=None,
     ):
         self.repositorio_usuarios = repositorio_usuarios
         self.repositorio_sesiones = repositorio_sesiones
@@ -27,6 +28,7 @@ class EditarDatosUseCase:
         self.hasher = hasher
         self.repositorio_matriculas = repositorio_matriculas
         self.repositorio_docencia = repositorio_docencia
+        self.repositorio_tutorias = repositorio_tutorias
 
     def ejecutar(self, command: EditarDatosCommand) -> Usuario:
         email_actual = command.solicitante_email.strip().lower()
@@ -51,6 +53,8 @@ class EditarDatosUseCase:
                 self.repositorio_matriculas.cambiar_email(email_actual, email_nuevo)
             if self.repositorio_docencia is not None:
                 self.repositorio_docencia.cambiar_email(email_actual, email_nuevo)
+            if self.repositorio_tutorias is not None:
+                self.repositorio_tutorias.cambiar_email(email_actual, email_nuevo)
         else:
             self.repositorio_usuarios.actualizar(usuario)
         guardado = self.repositorio_usuarios.obtener_por_email(email_nuevo)

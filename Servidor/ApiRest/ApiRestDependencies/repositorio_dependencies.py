@@ -41,6 +41,15 @@ from Servidor.Infraestructura.InfraestructuraRepositories.repositorio_avisos_sec
 from Servidor.Infraestructura.InfraestructuraRepositories.repositorio_avisos_secretaria_mongo import (
     RepositorioAvisosSecretariaMongo,
 )
+from Servidor.Infraestructura.InfraestructuraRepositories.repositorio_tutorias_personales import (
+    RepositorioTutoriasPersonales,
+)
+from Servidor.Infraestructura.InfraestructuraRepositories.repositorio_tutorias_personales_memoria import (
+    RepositorioTutoriasPersonalesMemoria,
+)
+from Servidor.Infraestructura.InfraestructuraRepositories.repositorio_tutorias_personales_mongo import (
+    RepositorioTutoriasPersonalesMongo,
+)
 from Servidor.Infraestructura.InfraestructuraRepositories.repositorio_eventos import RepositorioEventos
 from Servidor.Infraestructura.InfraestructuraRepositories.repositorio_eventos_memoria import RepositorioEventosMemoria
 from Servidor.Infraestructura.InfraestructuraRepositories.repositorio_eventos_mongo import RepositorioEventosMongo
@@ -142,6 +151,12 @@ if _configuracion.motor_datos == "mongo" and isinstance(_repositorio_usuarios, R
     )
 else:
     _repositorio_avisos_secretaria = RepositorioAvisosSecretariaMemoria()
+if _configuracion.motor_datos == "mongo" and isinstance(_repositorio_usuarios, RepositorioUsuariosMongo):
+    _repositorio_tutorias: RepositorioTutoriasPersonales = RepositorioTutoriasPersonalesMongo(
+        _repositorio_usuarios.base_datos
+    )
+else:
+    _repositorio_tutorias = RepositorioTutoriasPersonalesMemoria()
 _enviador_correo = EnviadorCorreoBrevo(
     _configuracion.brevo_smtp_servidor,
     _configuracion.brevo_smtp_puerto,
@@ -211,6 +226,10 @@ def obtener_repositorio_eventos() -> RepositorioEventos:
 
 def obtener_repositorio_avisos_secretaria() -> RepositorioAvisosSecretaria:
     return _repositorio_avisos_secretaria
+
+
+def obtener_repositorio_tutorias() -> RepositorioTutoriasPersonales:
+    return _repositorio_tutorias
 
 
 def obtener_repositorio_matriculas() -> RepositorioMatriculas:
