@@ -5,6 +5,7 @@ from datetime import timedelta
 
 from Servidor.ApiRest.ApiRestDependencies.agenda_dependencies import crear_obtener_matricula_use_case
 from Servidor.ApiRest.ApiRestDependencies.repositorio_dependencies import (
+    obtener_cliente_horarios_esiiab,
     obtener_enviador_correo,
     obtener_repositorio_asignaciones_rol,
     obtener_repositorio_asignaturas,
@@ -24,6 +25,7 @@ from Servidor.Dominio.DominioUseCases.editar_datos_use_case import EditarDatosUs
 from Servidor.Dominio.DominioUseCases.eliminar_usuario_use_case import EliminarUsuarioUseCase
 from Servidor.Dominio.DominioUseCases.numero_usuarios_use_case import NumeroUsuariosUseCase
 from Servidor.Dominio.DominioUseCases.obtener_horario_alumno_use_case import ObtenerHorarioAlumnoUseCase
+from Servidor.Dominio.DominioUseCases.obtener_matricula_use_case import ObtenerMatriculaUseCase
 from Servidor.Dominio.DominioUseCases.obtener_usuarios_use_case import ObtenerUsuariosUseCase
 from Servidor.Dominio.DominioUseCases.tutoria_personal_use_case import (
     CrearTutoriaPersonalUseCase,
@@ -51,13 +53,21 @@ def crear_obtener_horario_alumno_use_case(
     repositorio_matriculas: RepositorioMatriculas = Depends(obtener_repositorio_matriculas),
     repositorio_docencia: RepositorioDocencia = Depends(obtener_repositorio_docencia),
     repositorio_asignaturas: RepositorioAsignaturas = Depends(obtener_repositorio_asignaturas),
+    repositorio_tutorias: RepositorioTutoriasPersonales = Depends(obtener_repositorio_tutorias),
 ) -> ObtenerHorarioAlumnoUseCase:
+    obtener_matricula = ObtenerMatriculaUseCase(
+        repositorio_matriculas,
+        repositorio_asignaturas,
+        obtener_cliente_horarios_esiiab(),
+        repositorio_docencia,
+        repositorio_tutorias,
+    )
     return ObtenerHorarioAlumnoUseCase(
         repositorio_usuarios,
         repositorio_matriculas,
         repositorio_docencia,
         repositorio_asignaturas,
-        crear_obtener_matricula_use_case(),
+        obtener_matricula,
     )
 
 

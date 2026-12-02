@@ -12,7 +12,6 @@ from Servidor.Infraestructura.InfraestructuraRepositories.repositorio_usuarios i
 
 
 class ObtenerHorarioAlumnoUseCase:
-    """Horario semanal de un alumno para quien ya lo ve en el listado."""
 
     def __init__(
         self,
@@ -31,18 +30,20 @@ class ObtenerHorarioAlumnoUseCase:
     def ejecutar(self, solicitante_email: str, solicitante_rol: Rol, email_alumno: str) -> MatriculaAlumno:
         if solicitante_rol not in (Rol.PROFESOR, Rol.SUPERADMINISTRADOR):
             raise PermisoInsuficiente()
-        email = email_alumno.strip().lower()
-        self._exigir_alumno_visible(solicitante_email, solicitante_rol, email)
-        return self.obtener_matricula.ejecutar(email, "")
 
-    def _exigir_alumno_visible(self, email_profesor: str, rol: Rol, email_alumno: str) -> None:
-        usuario = self.repositorio_usuarios.obtener_por_email(email_alumno)
+        email = email_alumno.strip().lower()
+        usuario = self.repositorio_usuarios.obtener_por_email(email)
         if usuario is None or usuario.estado == EstadoUsuario.ELIMINADO:
-            raise UsuarioNoEncontrado(email_alumno)
+            raise UsuarioNoEncontrado(email)
         if usuario.rol != Rol.USUARIO:
             raise PermisoInsuficiente()
-        if rol != Rol.PROFESOR:
-            return
+
+        if solicitante_rol == Rol.PROFESOR and not self._alumno_visible(solicitante_email, email):
+            raise PermisoInsuficiente()
+
+        return self.obtener_matricula.ejecutar(email, "")
+
+    def _alumno_visible(self, email_profesor: str, email_alumno: str) -> bool:
         listado = ObtenerUsuariosUseCase(
             self.repositorio_usuarios,
             self.repositorio_matriculas,
@@ -54,5 +55,4 @@ class ObtenerHorarioAlumnoUseCase:
                 solicitante_email=email_profesor.strip().lower(),
             )
         )
-        if not any(item.usuario.email == email_alumno for item in listado):
-            raise PermisoInsuficiente()
+        return any(item.usuario.email == email_alumno for item in listado)
