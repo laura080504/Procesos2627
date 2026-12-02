@@ -21,11 +21,13 @@ class EditarAlumnoSecretariaUseCase:
         repositorio_sesiones: RepositorioSesiones,
         repositorio_recuperaciones: RepositorioRecuperaciones,
         repositorio_matriculas: RepositorioMatriculas,
+        repositorio_tutorias=None,
     ):
         self.repositorio_usuarios = repositorio_usuarios
         self.repositorio_sesiones = repositorio_sesiones
         self.repositorio_recuperaciones = repositorio_recuperaciones
         self.repositorio_matriculas = repositorio_matriculas
+        self.repositorio_tutorias = repositorio_tutorias
 
     def ejecutar(self, email: str, email_nuevo: str, nick: str, solicitante_rol: Rol) -> Usuario:
         if solicitante_rol != Rol.SUPERADMINISTRADOR:
@@ -46,6 +48,8 @@ class EditarAlumnoSecretariaUseCase:
             self.repositorio_sesiones.actualizar_email(actual, nuevo)
             self.repositorio_recuperaciones.actualizar_email(actual, nuevo)
             self.repositorio_matriculas.cambiar_email(actual, nuevo)
+            if self.repositorio_tutorias is not None:
+                self.repositorio_tutorias.cambiar_email(actual, nuevo)
         else:
             self.repositorio_usuarios.actualizar(objetivo)
         guardado = self.repositorio_usuarios.obtener_por_email(nuevo)

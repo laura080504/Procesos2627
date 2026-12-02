@@ -9,16 +9,18 @@ from Servidor.ApiRest.ApiRestDependencies.configuracion_dependencies import obte
 from Servidor.configuracion import Configuracion
 from Servidor.ApiRest.ApiRestDependencies.agenda_dependencies import (
     crear_guardar_matricula_use_case,
-    crear_obtener_matricula_use_case,
 )
 from Servidor.ApiRest.ApiRestDependencies.usuario_dependencies import (
     crear_asignar_administrador_use_case,
     crear_asignar_delegado_use_case,
     crear_confirmar_asignacion_rol_use_case,
+    crear_crear_tutoria_personal_use_case,
     crear_editar_alumno_secretaria_use_case,
     crear_editar_datos_use_case,
+    crear_eliminar_tutoria_personal_use_case,
     crear_eliminar_usuario_use_case,
     crear_numero_usuarios_use_case,
+    crear_obtener_horario_alumno_use_case,
     crear_obtener_usuarios_use_case,
     crear_solicitar_asignacion_rol_use_case,
     crear_usuario_activo_use_case,
@@ -30,6 +32,10 @@ from Servidor.ApiRest.ApiRestSchemas.numero_usuarios_salida import NumeroUsuario
 from Servidor.ApiRest.ApiRestSchemas.confirmar_entrada import ConfirmarEntrada
 from Servidor.ApiRest.ApiRestSchemas.usuario_activo_salida import UsuarioActivoSalida
 from Servidor.ApiRest.ApiRestSchemas.usuario_listado_salida import UsuarioListadoSalida
+from Servidor.ApiRest.ApiRestSchemas.tutoria_personal_salida import (
+    TutoriaPersonalEntrada,
+    TutoriaPersonalSalida,
+)
 from Servidor.ApiRest.ApiRestSchemas.usuario_salida import UsuarioSalida
 from Servidor.Infraestructura.registro_actividad import registro_actividad
 from Servidor.Dominio.DominioCommands.asignar_administrador_command import AsignarAdministradorCommand
@@ -52,7 +58,11 @@ from Servidor.Dominio.DominioUseCases.guardar_matricula_use_case import (
     GuardarMatriculaUseCase,
 )
 from Servidor.Dominio.DominioUseCases.numero_usuarios_use_case import NumeroUsuariosUseCase
-from Servidor.Dominio.DominioUseCases.obtener_matricula_use_case import ObtenerMatriculaUseCase
+from Servidor.Dominio.DominioUseCases.obtener_horario_alumno_use_case import ObtenerHorarioAlumnoUseCase
+from Servidor.Dominio.DominioUseCases.tutoria_personal_use_case import (
+    CrearTutoriaPersonalUseCase,
+    EliminarTutoriaPersonalUseCase,
+)
 from Servidor.Dominio.DominioUseCases.obtener_usuarios_use_case import ObtenerUsuariosUseCase
 from Servidor.Dominio.DominioUseCases.solicitar_asignacion_rol_use_case import SolicitarAsignacionRolUseCase
 from Servidor.Dominio.DominioUseCases.usuario_activo_use_case import UsuarioActivoUseCase
@@ -181,10 +191,54 @@ def quitar_delegado(
 @router.get("/{email}/matricula", response_model=MatriculaSalida)
 def matricula_de_alumno(
     email: str,
-    _: Usuario = Depends(obtener_superadministrador),
-    use_case: ObtenerMatriculaUseCase = Depends(crear_obtener_matricula_use_case),
+    solicitante: Usuario = Depends(obtener_usuario_actual),
+    use_case: ObtenerHorarioAlumnoUseCase = Depends(crear_obtener_horario_alumno_use_case),
 ):
-    return use_case.ejecutar(email.strip().lower(), "")
+    return use_case.ejecutar(solicitante.email, solicitante.rol, email)
+
+
+@router.post("/{email}/tutorias", response_model=TutoriaPersonalSalida, status_code=status.HTTP_201_CREATED)
+def crear_tutoria_personal(
+    email: str,
+    cuerpo: TutoriaPersonalEntrada,
+    solicitante: Usuario = Depends(obtener_usuario_actual),
+    use_case: CrearTutoriaPersonalUseCase = Depends(crear_crear_tutoria_personal_use_case),
+):
+    try:
+        tutoria = use_case.ejecutar(
+            solicitante.email,
+            solicitante.rol,
+            email,
+            cuerpo.dia,
+            cuerpo.inicio,
+            cuerpo.fin,
+            cuerpo.cuatrimestre,
+            cuerpo.lugar,
+        )
+    except EstadoNoValido as error:
+        return JSONResponse(status_code=status.HTTP_400_BAD_REQUEST, content={"detail": str(error)})
+    return TutoriaPersonalSalida(
+        id=tutoria.id or "",
+        email_profesor=tutoria.email_profesor,
+        dia=tutoria.dia,
+        inicio=tutoria.inicio,
+        fin=tutoria.fin,
+        cuatrimestre=tutoria.cuatrimestre,
+        lugar=tutoria.lugar,
+    )
+
+
+@router.delete("/{email}/tutorias/{tutoria_id}", status_code=status.HTTP_204_NO_CONTENT)
+def eliminar_tutoria_personal(
+    email: str,
+    tutoria_id: str,
+    solicitante: Usuario = Depends(obtener_usuario_actual),
+    use_case: EliminarTutoriaPersonalUseCase = Depends(crear_eliminar_tutoria_personal_use_case),
+):
+    try:
+        use_case.ejecutar(solicitante.email, solicitante.rol, email, tutoria_id)
+    except EstadoNoValido as error:
+        return JSONResponse(status_code=status.HTTP_400_BAD_REQUEST, content={"detail": str(error)})
 
 
 @router.put("/{email}/matricula", response_model=MatriculaSalida)

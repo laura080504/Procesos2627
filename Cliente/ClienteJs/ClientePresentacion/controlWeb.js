@@ -56,6 +56,9 @@ class ControlWeb {
             alGuardarHistorial: (calificaciones, intensificacion) =>
                 this.guardarHistorialAlumno(calificaciones, intensificacion),
             alGuardarIntensificacion: (intensificacion) => this.guardarIntensificacionAlumno(intensificacion),
+            alVerHorario: (email) => this.verHorarioAlumno(email),
+            alAnadirTutoria: (email, datos) => this.anadirTutoriaAlumno(email, datos),
+            alQuitarTutoria: (email, tutoriaId) => this.quitarTutoriaAlumno(email, tutoriaId),
         });
         this.vistaAgenda = new VistaAgenda({
             alBuscar: (nombre) => this.buscarAsignaturas(nombre),
@@ -970,6 +973,36 @@ class ControlWeb {
             this.vistaUsuarios.pintar(usuarios, this.usuarioActual.email, this.usuarioActual.rol);
         } catch (error) {
             this.gestionarError(error);
+        }
+    }
+
+    async verHorarioAlumno(email) {
+        try {
+            const matricula = await this.rest.matriculaDeAlumno(email);
+            const usuario = (this.vistaUsuarios.ultimos || []).find((item) => item.email === email);
+            this.vistaUsuarios.abrirHorarioAlumno(email, usuario?.nick || email, matricula);
+        } catch (error) {
+            this.gestionarError(error);
+        }
+    }
+
+    async anadirTutoriaAlumno(email, datos) {
+        try {
+            await this.rest.crearTutoriaAlumno(email, datos);
+            const matricula = await this.rest.matriculaDeAlumno(email);
+            this.vistaUsuarios.actualizarHorarioAlumno(matricula, "");
+        } catch (error) {
+            this.vistaUsuarios.actualizarHorarioAlumno(null, error.message);
+        }
+    }
+
+    async quitarTutoriaAlumno(email, tutoriaId) {
+        try {
+            await this.rest.eliminarTutoriaAlumno(email, tutoriaId);
+            const matricula = await this.rest.matriculaDeAlumno(email);
+            this.vistaUsuarios.actualizarHorarioAlumno(matricula, "");
+        } catch (error) {
+            this.vistaUsuarios.actualizarHorarioAlumno(null, error.message);
         }
     }
 

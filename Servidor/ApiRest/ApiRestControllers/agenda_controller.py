@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime, timezone
 
 from fastapi import APIRouter, Depends, Query, Response, status
 from fastapi.responses import JSONResponse
@@ -49,6 +49,7 @@ from Servidor.Dominio.DominioEntities.usuario import Usuario
 from Servidor.Dominio.DominioExceptions.estado_no_valido import EstadoNoValido
 from Servidor.Dominio.DominioQueries.listar_asignaturas_query import ListarAsignaturasQuery
 from Servidor.Dominio.DominioQueries.obtener_marcas_calendario_query import ObtenerMarcasCalendarioQuery
+from Servidor.Dominio.DominioServices.calendario_ics import citas_de_simbolos, periodos_curso, texto_ics
 from Servidor.Dominio.DominioUseCases.actualizar_evento_use_case import ActualizarEventoUseCase
 from Servidor.Dominio.DominioUseCases.crear_evento_use_case import CrearEventoUseCase
 from Servidor.Dominio.DominioUseCases.eliminar_evento_use_case import EliminarEventoUseCase
@@ -161,6 +162,26 @@ def obtener_marcas_rango(
     hoy = date.today()
     return MarcasRangoSalida(
         periodos=use_case.ejecutar_rango(anio or hoy.year, mes or hoy.month, cantidad)
+    )
+
+
+@router.get("/api/agenda/calendario.ics")
+def exportar_calendario(
+    usuario: Usuario = Depends(obtener_usuario_actual),
+    marcas: ObtenerMarcasCalendarioUseCase = Depends(crear_obtener_marcas_calendario_use_case),
+    matricula: ObtenerMatriculaUseCase = Depends(crear_obtener_matricula_use_case),
+):
+    agenda = matricula.ejecutar(usuario.email)
+    codigos = {asignatura.codigo for asignatura in agenda.asignaturas}
+    simbolos = []
+    for anio, mes in periodos_curso(date.today()):
+        for marca in marcas.ejecutar(ObtenerMarcasCalendarioQuery(anio, mes)):
+            simbolos.extend(marca.simbolos)
+    cuerpo = texto_ics(citas_de_simbolos(simbolos, codigos), datetime.now(timezone.utc))
+    return Response(
+        content=cuerpo,
+        media_type="text/calendar; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="agenda.ics"'},
     )
 
 

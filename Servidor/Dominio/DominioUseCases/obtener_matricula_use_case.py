@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from time import monotonic
 
@@ -42,6 +42,17 @@ class AsignaturaMatricula:
 
 
 @dataclass(frozen=True)
+class TutoriaPersonalVista:
+    id: str
+    email_profesor: str
+    dia: int
+    inicio: str
+    fin: str
+    cuatrimestre: int
+    lugar: str = ""
+
+
+@dataclass(frozen=True)
 class MatriculaAlumno:
     curso: CursoAsignatura | None
     tramos: list[TramoCurso]
@@ -56,6 +67,7 @@ class MatriculaAlumno:
     # Fecha real del PC → tutorías de ficha. El cliente filtra horario por semana vista.
     cuatrimestre_actual: int = 1
     inicio_segundo: str | None = None
+    tutorias_personales: list[TutoriaPersonalVista] = field(default_factory=list)
 
 
 class ObtenerMatriculaUseCase:
@@ -65,11 +77,13 @@ class ObtenerMatriculaUseCase:
         repositorio_asignaturas: RepositorioAsignaturas,
         cliente_esiiab=None,
         repositorio_docencia: RepositorioDocencia | None = None,
+        repositorio_tutorias=None,
     ):
         self.repositorio_matriculas = repositorio_matriculas
         self.repositorio_asignaturas = repositorio_asignaturas
         self.cliente_esiiab = cliente_esiiab
         self.repositorio_docencia = repositorio_docencia
+        self.repositorio_tutorias = repositorio_tutorias
         self._cache: dict[tuple[str, str], tuple[float, MatriculaAlumno]] = {}
         self._catalogo_cache: tuple[float, list[Asignatura]] | None = None
         self._periodo_cache: tuple[date, int, str | None] | None = None
@@ -127,7 +141,7 @@ class ObtenerMatriculaUseCase:
         visibles = _filtrar_por_nombre(propias, nombre)
         visibles.sort(key=lambda asignatura: asignatura.codigo)
         # Horario: ambos cuatrimestres (el cliente filtra por la semana navegada).
-        horario = franjas_de(propias, grupos)
+        horario, tutorias_personales = self._con_tutorias_personales(email, franjas_de(propias, grupos))
         periodo_ficha, inicio_segundo = self._periodo_real()
         fichas, urls = self._datos_esiiab(visibles)
         enriquecidas = [
@@ -154,7 +168,45 @@ class ObtenerMatriculaUseCase:
             None,
             periodo_ficha,
             inicio_segundo,
+            tutorias_personales,
         )
+
+    def _con_tutorias_personales(
+        self, email: str, horario: list[FranjaHorario]
+    ) -> tuple[list[FranjaHorario], list[TutoriaPersonalVista]]:
+        if self.repositorio_tutorias is None:
+            return horario, []
+        vistas: list[TutoriaPersonalVista] = []
+        extra: list[FranjaHorario] = []
+        for tutoria in self.repositorio_tutorias.de_alumno(email):
+            if not tutoria.id:
+                continue
+            vistas.append(
+                TutoriaPersonalVista(
+                    tutoria.id,
+                    tutoria.email_profesor,
+                    tutoria.dia,
+                    tutoria.inicio,
+                    tutoria.fin,
+                    tutoria.cuatrimestre,
+                    tutoria.lugar,
+                )
+            )
+            extra.append(
+                FranjaHorario(
+                    f"tutoria-personal:{tutoria.id}",
+                    "Tutoría personal",
+                    "Personal tutorial",
+                    tutoria.dia,
+                    tutoria.inicio,
+                    tutoria.fin,
+                    "tutoria_personal",
+                    tutoria.lugar,
+                    "",
+                    tutoria.cuatrimestre,
+                )
+            )
+        return [*horario, *extra], vistas
 
     def _agenda_profesor(
         self,

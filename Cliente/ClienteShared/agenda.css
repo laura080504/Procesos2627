@@ -272,6 +272,176 @@ body.con-agenda .herramientas {
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
 }
 
+.dialogo-horario-alumno {
+    width: min(56rem, calc(100vw - 2rem));
+    max-height: calc(100vh - 2rem);
+    padding: 1.1rem 1.15rem 1.2rem;
+    overflow: auto;
+}
+
+.dialogo-horario-alumno form {
+    padding: 0;
+}
+
+.navegacion-semana {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem 1rem;
+    margin: 0.15rem 0 0.85rem;
+}
+
+.titulo-semana-alumno {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 650;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.navegacion-semana button,
+.form-tutoria-personal button,
+.lista-tutorias-personales button {
+    border: 1px solid rgba(157, 24, 48, 0.28);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--rojo-logo);
+    padding: 0.4rem 0.9rem;
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 650;
+    cursor: pointer;
+}
+
+.form-tutoria-personal button[type="submit"] {
+    border-color: var(--rojo-logo);
+    background: var(--rojo-logo);
+    color: #fff;
+    align-self: end;
+}
+
+.horario-alumno {
+    overflow: visible;
+}
+
+.horario-alumno .horario-marco {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.horario-alumno .horario-cabecera,
+.horario-alumno .horario-cuerpo {
+    display: grid;
+    grid-template-columns: 2.2rem minmax(0, 1fr);
+    column-gap: 0.25rem;
+    scrollbar-gutter: stable;
+}
+
+.horario-alumno .horario-cabecera {
+    overflow: auto;
+    background: #fff;
+}
+
+.horario-alumno .horario-hueco {
+    height: auto;
+}
+
+.horario-alumno .horario-cabecera-dias,
+.horario-alumno .horario-dias {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 2px;
+    min-width: 0;
+}
+
+.horario-alumno .horario-cabecera header {
+    position: static;
+    height: auto;
+    min-height: 2.6rem;
+    justify-content: center;
+    gap: 0.12rem;
+    border-radius: 10px;
+    background: transparent;
+}
+
+.horario-alumno .horario-dia.hoy header,
+.horario-alumno .horario-cabecera header.hoy {
+    border-radius: 10px;
+    background: #f8e4e8;
+}
+
+.horario-alumno .horario-cuerpo {
+    max-height: min(22rem, 46vh);
+    overflow: auto;
+    border-radius: 10px;
+}
+
+.horario-alumno .horario-hora {
+    display: flex;
+    justify-content: center;
+}
+
+.horario-alumno .horario-dia.hoy .horario-pista {
+    border-radius: 10px;
+}
+
+.horario-alumno .franja {
+    border-radius: 8px;
+}
+
+.horario-alumno-vacio {
+    margin: 0.5rem 0 1rem;
+}
+
+.form-tutoria-personal {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: end;
+    justify-content: center;
+    margin-top: 1rem;
+}
+
+.form-tutoria-personal input,
+.form-tutoria-personal select {
+    min-height: 2.1rem;
+    border: 1px solid rgba(157, 24, 48, 0.28);
+    border-radius: 10px;
+    padding: 0.35rem 0.55rem;
+    box-sizing: border-box;
+    font: inherit;
+    background: #fff;
+    color: #1a1a1a;
+}
+
+.form-tutoria-personal label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    font-size: 0.85rem;
+}
+
+.error-tutoria {
+    color: var(--rojo-logo);
+    margin: 0.5rem 0 0;
+}
+
+.lista-tutorias-personales {
+    list-style: none;
+    padding: 0;
+    margin: 0.75rem 0 0;
+}
+
+.lista-tutorias-personales li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.35rem 0;
+}
+
 .linea-ahora {
     position: absolute;
     right: 0;
@@ -708,7 +878,7 @@ body.agenda-secretaria .agenda-calendario {
 }
 
 .marca-periodo.marca-semana_examenes,
-.marca-periodo.marca-periodo {
+.marca-periodo[data-tipo="periodo"] {
     background: var(--rojo-logo);
 }
 
@@ -832,6 +1002,20 @@ body.agenda-secretaria .agenda-calendario {
     padding: 0;
     color: #6d5a5e;
     font-size: 0.8rem;
+}
+
+.boton-exportar-calendario {
+    display: block;
+    margin: 0.85rem auto 0;
+    border: 1px solid rgba(157, 24, 48, 0.28);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--rojo-logo);
+    padding: 0.4rem 0.95rem;
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 650;
+    cursor: pointer;
 }
 
 .leyenda-calendario li {
@@ -1071,6 +1255,34 @@ body.agenda-secretaria .agenda-calendario {
 
     .fila-historial .historial-nombre {
         grid-column: 1 / -1;
+    }
+
+    .dialogo-horario-alumno {
+        width: calc(100vw - 1rem);
+        padding: 0.85rem 0.75rem 1rem;
+    }
+
+    .navegacion-semana button,
+    .form-tutoria-personal button {
+        padding: 0.35rem 0.7rem;
+    }
+
+    .titulo-semana-alumno {
+        white-space: normal;
+    }
+
+    .form-tutoria-personal {
+        align-items: stretch;
+    }
+
+    .form-tutoria-personal label,
+    .form-tutoria-personal button {
+        flex: 1 1 100%;
+    }
+
+    .form-tutoria-personal input,
+    .form-tutoria-personal select {
+        width: 100%;
     }
 }
 
@@ -1439,12 +1651,14 @@ body.oscuro .agenda-horario {
 }
 
 body.oscuro .horario-horas,
-body.oscuro .horario-dia header {
+body.oscuro .horario-dia header,
+body.oscuro .horario-alumno .horario-cabecera {
     background: #2b2b30;
     color: #c4c4c8;
 }
 
-body.oscuro .horario-dia.hoy header {
+body.oscuro .horario-dia.hoy header,
+body.oscuro .horario-alumno .horario-cabecera header.hoy {
     background: #3d2c31;
 }
 
@@ -1510,6 +1724,12 @@ body.oscuro .fila-matricula select,
 body.oscuro .fila-matricula input,
 body.oscuro .fila-matricula .quitar-matricula,
 body.oscuro .matricula-acciones button,
+body.oscuro .navegacion-semana button,
+body.oscuro .form-tutoria-personal button,
+body.oscuro .lista-tutorias-personales button,
+body.oscuro .boton-exportar-calendario,
+body.oscuro .form-tutoria-personal input,
+body.oscuro .form-tutoria-personal select,
 body.oscuro .sugerencias-asignatura {
     background: #3a3a40;
     border-color: rgba(255, 255, 255, 0.22);
@@ -1529,7 +1749,8 @@ body.oscuro .lista-resumen-matricula .resumen-grupo {
     color: #f3c3cb;
 }
 
-body.oscuro #botonGuardarMatricula {
+body.oscuro #botonGuardarMatricula,
+body.oscuro .form-tutoria-personal button[type="submit"] {
     background: #c45c6c;
     border-color: #c45c6c;
     color: #1a1a1a;
