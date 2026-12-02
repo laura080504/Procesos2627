@@ -7,9 +7,7 @@ from Servidor.ApiRest.ApiRestDependencies.auth_dependencies import (
 )
 from Servidor.ApiRest.ApiRestDependencies.configuracion_dependencies import obtener_configuracion
 from Servidor.configuracion import Configuracion
-from Servidor.ApiRest.ApiRestDependencies.agenda_dependencies import (
-    crear_guardar_matricula_use_case,
-)
+from Servidor.ApiRest.ApiRestDependencies.agenda_dependencies import crear_guardar_matricula_use_case
 from Servidor.ApiRest.ApiRestDependencies.usuario_dependencies import (
     crear_asignar_administrador_use_case,
     crear_asignar_delegado_use_case,

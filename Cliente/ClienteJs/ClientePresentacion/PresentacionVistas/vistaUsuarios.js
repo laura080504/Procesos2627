@@ -320,6 +320,17 @@ class VistaUsuarios {
                 editar.addEventListener("click", () => this.alEditarUsuario(usuario));
                 acciones.append(editar);
             }
+            if (usuario.estado !== "eliminado" && usuario.rol === "usuario" && this.esGestion(this.rolVisor)) {
+                const verHorario = document.createElement("button");
+                verHorario.type = "button";
+                verHorario.textContent = this.textos.verHorario;
+                verHorario.addEventListener("click", () => {
+                    if (this.alVerHorario) {
+                        this.alVerHorario(usuario.email);
+                    }
+                });
+                acciones.append(verHorario);
+            }
             if (usuario.estado !== "eliminado" && puedeEliminarCuenta(this.rolVisor, usuario)) {
                 const boton = document.createElement("button");
                 boton.type = "button";
