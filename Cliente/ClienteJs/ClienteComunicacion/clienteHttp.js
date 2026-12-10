@@ -25,9 +25,25 @@ class ClienteHttp {
         if (typeof detalle === "string") {
             return detalle;
         }
+        if (estado === 422 && Array.isArray(detalle) && detalle.length > 0) {
+            return detalle.map((error) => this.mensajeCampo(error)).join("; ");
+        }
         if (estado === 422) {
             return "Revisa los datos introducidos";
         }
         return `Error ${estado}`;
     }
+
+    mensajeCampo(error) {
+        const campo = error.loc?.[error.loc.length - 1];
+        const mensaje = String(error.msg ?? "").replace(/^Value error, /, "");
+        const nombre = NOMBRES_CAMPO[campo];
+        return nombre ? `${nombre}: ${mensaje}` : mensaje;
+    }
 }
+
+const NOMBRES_CAMPO = {
+    email: "Correo",
+    nick: "Usuario",
+    contrasena: "Contraseña",
+};

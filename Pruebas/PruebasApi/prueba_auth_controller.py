@@ -47,6 +47,13 @@ def prueba_registro_con_datos_no_validos_devuelve_422(cliente):
     assert cliente.post("/api/auth/registro", json={**REGISTRO, "nick": "   "}).status_code == 422
 
 
+def prueba_registro_con_contrasena_corta_explica_el_error(cliente):
+    respuesta = cliente.post("/api/auth/registro", json={**REGISTRO, "contrasena": "corta"})
+    assert respuesta.status_code == 422
+    assert respuesta.json()["detail"][0]["loc"][-1] == "contrasena"
+    assert respuesta.json()["detail"][0]["msg"] == "Value error, La contraseña debe tener al menos 8 caracteres"
+
+
 def prueba_inicio_sesion_correcto_crea_cookie_httponly(cliente, usuario_registrado):
     respuesta = cliente.post(
         "/api/auth/inicio-sesion", json={"email": usuario_registrado.email, "contrasena": CONTRASENA}
