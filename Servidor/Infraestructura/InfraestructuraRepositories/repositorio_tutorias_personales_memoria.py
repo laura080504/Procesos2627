@@ -14,6 +14,10 @@ class RepositorioTutoriasPersonalesMemoria(RepositorioTutoriasPersonales):
         clave = email.strip().lower()
         return [tutoria for tutoria in self._por_id.values() if tutoria.email_alumno == clave]
 
+    def de_profesor(self, email: str) -> list[TutoriaPersonal]:
+        clave = email.strip().lower()
+        return [tutoria for tutoria in self._por_id.values() if tutoria.email_profesor == clave]
+
     def obtener(self, tutoria_id: str) -> TutoriaPersonal | None:
         return self._por_id.get(tutoria_id)
 

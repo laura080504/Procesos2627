@@ -73,6 +73,7 @@ class ControlWeb {
             alEliminarEvento: (eventoId, alOk) => this.eliminarEventoProfesor(eventoId, alOk),
             alCrearAvisoSecretaria: (datos, alOk) => this.crearAvisoSecretaria(datos, alOk),
             alEliminarAvisoSecretaria: (avisoId, alOk) => this.eliminarAvisoSecretaria(avisoId, alOk),
+            alAvisar: (texto, esError) => this.mostrarMensaje(texto, esError),
         });
         this.vistaEditarDatos = new VistaEditarDatos({
             alGuardar: (datos) => this.guardarEdicion(datos),

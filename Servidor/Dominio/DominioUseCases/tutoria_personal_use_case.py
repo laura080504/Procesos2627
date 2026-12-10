@@ -17,7 +17,7 @@ _MINUTO_FIN = 20 * 60
 
 
 class CrearTutoriaPersonalUseCase:
-    """El profesor reserva un hueco semanal que no pisa las clases del alumno."""
+    """El profesor reserva un hueco semanal que no pisa las clases del alumno ni otra tutoría suya."""
 
     def __init__(
         self,
@@ -42,8 +42,9 @@ class CrearTutoriaPersonalUseCase:
     ) -> TutoriaPersonal:
         if rol != Rol.PROFESOR:
             raise PermisoInsuficiente()
+        profesor = email_profesor.strip().lower()
         alumno = email_alumno.strip().lower()
-        self.horario_alumno.ejecutar(email_profesor, rol, alumno)
+        self.horario_alumno.ejecutar(profesor, rol, alumno)
         dia_valido, inicio_valido, fin_valido, cuatri, sitio = _datos_validos(
             dia, inicio, fin, cuatrimestre, lugar
         )
@@ -55,10 +56,17 @@ class CrearTutoriaPersonalUseCase:
             fin_valido,
             cuatri,
         )
+        _exigir_profesor_libre(
+            self.repositorio_tutorias.de_profesor(profesor),
+            dia_valido,
+            inicio_valido,
+            fin_valido,
+            cuatri,
+        )
         guardada = self.repositorio_tutorias.guardar(
             TutoriaPersonal(
                 email_alumno=alumno,
-                email_profesor=email_profesor.strip().lower(),
+                email_profesor=profesor,
                 dia=dia_valido,
                 inicio=inicio_valido,
                 fin=fin_valido,
@@ -137,6 +145,22 @@ def _exigir_hueco_libre(
         if franja.tipo == "tutoria_personal":
             raise EstadoNoValido("Esa hora coincide con otra tutoría personal del alumno")
         raise EstadoNoValido("Esa hora coincide con una clase del alumno")
+
+
+def _exigir_profesor_libre(
+    tutorias: list[TutoriaPersonal],
+    dia: int,
+    inicio: str,
+    fin: str,
+    cuatrimestre: int,
+) -> None:
+    minuto_inicio = _minutos(inicio)
+    minuto_fin = _minutos(fin)
+    for tutoria in tutorias:
+        if tutoria.dia != dia or tutoria.cuatrimestre != cuatrimestre:
+            continue
+        if _solapan(minuto_inicio, minuto_fin, _minutos(tutoria.inicio), _minutos(tutoria.fin)):
+            raise EstadoNoValido("Esa hora coincide con otra tutoría tuya")
 
 
 def _solapan(inicio_a: int, fin_a: int, inicio_b: int, fin_b: int) -> bool:

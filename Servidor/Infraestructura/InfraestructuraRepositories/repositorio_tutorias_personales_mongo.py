@@ -16,6 +16,13 @@ class RepositorioTutoriasPersonalesMongo(RepositorioTutoriasPersonales):
             for documento in self._coleccion.find({"email_alumno": clave})
         ]
 
+    def de_profesor(self, email: str) -> list[TutoriaPersonal]:
+        clave = email.strip().lower()
+        return [
+            self._desde_documento(documento)
+            for documento in self._coleccion.find({"email_profesor": clave})
+        ]
+
     def obtener(self, tutoria_id: str) -> TutoriaPersonal | None:
         documento = self._coleccion.find_one({"_id": tutoria_id})
         if documento is None:

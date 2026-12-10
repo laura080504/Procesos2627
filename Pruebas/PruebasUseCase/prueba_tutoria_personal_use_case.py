@@ -56,7 +56,7 @@ def _escenario(repositorio_usuarios, horario):
         agenda,
     )
     tutorias = RepositorioTutoriasPersonalesMemoria()
-    return agenda, tutorias, horario_alumno
+    return agenda, tutorias, horario_alumno, matriculas
 
 
 def _clase():
@@ -64,7 +64,7 @@ def _clase():
 
 
 def prueba_el_profesor_reserva_un_hueco_libre(repositorio_usuarios):
-    agenda, tutorias, horario = _escenario(repositorio_usuarios, [_clase()])
+    agenda, tutorias, horario, _matriculas = _escenario(repositorio_usuarios, [_clase()])
     creada = CrearTutoriaPersonalUseCase(tutorias, horario, agenda).ejecutar(
         "profesor@ejemplo.com",
         Rol.PROFESOR,
@@ -82,7 +82,7 @@ def prueba_el_profesor_reserva_un_hueco_libre(repositorio_usuarios):
 
 
 def prueba_rechaza_una_tutoria_que_pisa_una_clase(repositorio_usuarios):
-    agenda, tutorias, horario = _escenario(repositorio_usuarios, [_clase()])
+    agenda, tutorias, horario, _matriculas = _escenario(repositorio_usuarios, [_clase()])
     with pytest.raises(EstadoNoValido, match="clase del alumno"):
         CrearTutoriaPersonalUseCase(tutorias, horario, agenda).ejecutar(
             "profesor@ejemplo.com",
@@ -96,7 +96,7 @@ def prueba_rechaza_una_tutoria_que_pisa_una_clase(repositorio_usuarios):
 
 
 def prueba_una_tutoria_seguida_no_cuenta_como_solape(repositorio_usuarios):
-    agenda, tutorias, horario = _escenario(repositorio_usuarios, [_clase()])
+    agenda, tutorias, horario, _matriculas = _escenario(repositorio_usuarios, [_clase()])
     creada = CrearTutoriaPersonalUseCase(tutorias, horario, agenda).ejecutar(
         "profesor@ejemplo.com",
         Rol.PROFESOR,
@@ -110,7 +110,7 @@ def prueba_una_tutoria_seguida_no_cuenta_como_solape(repositorio_usuarios):
 
 
 def prueba_rechaza_una_segunda_tutoria_en_el_mismo_hueco(repositorio_usuarios):
-    agenda, tutorias, horario = _escenario(repositorio_usuarios, [])
+    agenda, tutorias, horario, _matriculas = _escenario(repositorio_usuarios, [])
     CrearTutoriaPersonalUseCase(tutorias, horario, agenda).ejecutar(
         "profesor@ejemplo.com", Rol.PROFESOR, "alumno@ejemplo.com", 2, "16:00", "17:00", 1
     )
@@ -134,8 +134,48 @@ def prueba_rechaza_una_segunda_tutoria_en_el_mismo_hueco(repositorio_usuarios):
         )
 
 
+def prueba_rechaza_una_segunda_tutoria_del_profesor_con_otro_alumno(repositorio_usuarios):
+    agenda, tutorias, horario, matriculas = _escenario(repositorio_usuarios, [])
+    repositorio_usuarios.insertar(Usuario(email="otro@ejemplo.com", nick="otro", contrasena_hash="x"))
+    matriculas.reemplazar_alumno("otro@ejemplo.com", ["42330"])
+    crear = CrearTutoriaPersonalUseCase(tutorias, horario, agenda)
+    crear.ejecutar(
+        "profesor@ejemplo.com",
+        Rol.PROFESOR,
+        "alumno@ejemplo.com",
+        1,
+        "10:00",
+        "11:00",
+        1,
+        "Despacho 2",
+    )
+    with pytest.raises(EstadoNoValido, match="otra tutoría tuya"):
+        crear.ejecutar(
+            "profesor@ejemplo.com",
+            Rol.PROFESOR,
+            "otro@ejemplo.com",
+            1,
+            "10:00",
+            "11:00",
+            1,
+            "Despacho 2",
+        )
+    assert len(tutorias.de_profesor("profesor@ejemplo.com")) == 1
+    otra = crear.ejecutar(
+        "profesor@ejemplo.com",
+        Rol.PROFESOR,
+        "otro@ejemplo.com",
+        1,
+        "10:00",
+        "11:00",
+        2,
+        "Despacho 2",
+    )
+    assert otra.cuatrimestre == 2
+
+
 def prueba_un_profesor_que_no_lo_tiene_en_el_listado_no_puede(repositorio_usuarios):
-    agenda, tutorias, horario = _escenario(repositorio_usuarios, [])
+    agenda, tutorias, horario, _matriculas = _escenario(repositorio_usuarios, [])
     with pytest.raises(PermisoInsuficiente):
         CrearTutoriaPersonalUseCase(tutorias, horario, agenda).ejecutar(
             "ajeno@ejemplo.com", Rol.PROFESOR, "alumno@ejemplo.com", 1, "12:00", "13:00", 1
@@ -143,7 +183,7 @@ def prueba_un_profesor_que_no_lo_tiene_en_el_listado_no_puede(repositorio_usuari
 
 
 def prueba_el_profesor_quita_la_tutoria_que_creo(repositorio_usuarios):
-    agenda, tutorias, horario = _escenario(repositorio_usuarios, [])
+    agenda, tutorias, horario, _matriculas = _escenario(repositorio_usuarios, [])
     crear = CrearTutoriaPersonalUseCase(tutorias, horario, agenda)
     creada = crear.ejecutar(
         "profesor@ejemplo.com", Rol.PROFESOR, "alumno@ejemplo.com", 3, "08:00", "09:00", 2

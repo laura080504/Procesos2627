@@ -859,11 +859,11 @@ body.agenda-secretaria .agenda-calendario {
 }
 
 .marca-periodo.marca-secretaria {
-    background: #7a3eb1;
+    background: #1f4e8c;
 }
 
 .dia.dia-secretaria {
-    box-shadow: inset 0 0 0 1px rgba(122, 62, 177, 0.28);
+    box-shadow: inset 0 0 0 1px rgba(31, 78, 140, 0.28);
 }
 
 .actividad-enlace {
@@ -1065,7 +1065,7 @@ body.agenda-secretaria .agenda-calendario {
 }
 
 .leyenda-icono.secretaria {
-    background: #7a3eb1;
+    background: #1f4e8c;
 }
 
 .leyenda-icono.cambio-cuatri {
@@ -1708,6 +1708,15 @@ body.oscuro .dia.dia-cambio-cuatri {
 body.oscuro .dia.dia-festivo,
 body.oscuro .dia.dia-vacaciones {
     background: rgba(156, 89, 182, 0.28);
+}
+
+body.oscuro .marca-periodo.marca-secretaria,
+body.oscuro .leyenda-icono.secretaria {
+    background: #3d6eb8;
+}
+
+body.oscuro .dia.dia-secretaria {
+    box-shadow: inset 0 0 0 1px rgba(140, 186, 240, 0.75);
 }
 
 body.oscuro .dia.dia-periodo {

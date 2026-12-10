@@ -17,6 +17,7 @@ const VistaAgenda = (() => {
             alEliminarEvento,
             alCrearAvisoSecretaria,
             alEliminarAvisoSecretaria,
+            alAvisar,
         }) {
             this.seccion = document.getElementById("vistaAgenda");
             this.lista = document.getElementById("listaAsignaturas");
@@ -75,6 +76,7 @@ const VistaAgenda = (() => {
             this.alEliminarEvento = alEliminarEvento;
             this.alCrearAvisoSecretaria = alCrearAvisoSecretaria;
             this.alEliminarAvisoSecretaria = alEliminarAvisoSecretaria;
+            this.alAvisar = alAvisar;
             this.preferenciasLeyenda = PreferenciasLeyenda.leer();
             this.panelAvisoSecretaria = document.getElementById("panelAvisoSecretaria");
             this.formAvisoSecretaria = document.getElementById("formAvisoSecretaria");
@@ -1194,19 +1196,30 @@ const VistaAgenda = (() => {
         }
 
         async exportarCalendario() {
-            const respuesta = await fetch("/api/agenda/calendario.ics", { credentials: "same-origin" });
-            if (!respuesta.ok) {
-                return;
+            try {
+                const respuesta = await fetch("/api/agenda/calendario.ics", { credentials: "same-origin" });
+                if (!respuesta.ok) {
+                    this.avisarExportacion();
+                    return;
+                }
+                const blob = await respuesta.blob();
+                const url = URL.createObjectURL(blob);
+                const enlace = document.createElement("a");
+                enlace.href = url;
+                enlace.download = "agenda.ics";
+                document.body.append(enlace);
+                enlace.click();
+                enlace.remove();
+                URL.revokeObjectURL(url);
+            } catch {
+                this.avisarExportacion();
             }
-            const blob = await respuesta.blob();
-            const url = URL.createObjectURL(blob);
-            const enlace = document.createElement("a");
-            enlace.href = url;
-            enlace.download = "agenda.ics";
-            document.body.append(enlace);
-            enlace.click();
-            enlace.remove();
-            URL.revokeObjectURL(url);
+        }
+
+        avisarExportacion() {
+            if (this.alAvisar) {
+                this.alAvisar(this.textos.exportacionFallida, true);
+            }
         }
 
         rellenarSelectores() {
